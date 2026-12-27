@@ -840,8 +840,10 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
 
     /* 4. resposta de volta */
     if (!Array.isArray(o.arquivos)) o.arquivos = [];
+    if (o.ensinarIA === undefined) o.ensinarIA = true;
     const s4 = node(`<section class="sheet"><h3>4. Trazer a resposta de volta</h3>
       <p>Cole o que a IA respondeu ou envie arquivos (CSV, Excel, HTML, JSON, Python, Markdown e outros textos). O Machado troca cada código pelo valor de verdade, mantém a estrutura do arquivo e libera o download. Nada do que você colar ou enviar sai desta página.</p>
+      <div class="row" style="margin:6px 0 12px"><label><input type="checkbox" data-ensina4${o.ensinarIA ? " checked" : ""}> Ensinar o Analista com os padrões das respostas e arquivos decodificados</label></div>
       <div class="drop compact" data-drop4>
         <div class="row">
           <div><strong>Arquivos para decodificar</strong><p class="hint" style="margin:2px 0 0">Solte aqui ou escolha um ou mais arquivos: CSV, TSV, Excel (.xlsx, .xls, .ods), HTML, JSON, Python (.py), Markdown (.md), TXT, SQL, JS, XML e outros.</p></div>
@@ -853,7 +855,13 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
       <div class="f" style="margin-top:14px"><label for="iaresp">Ou cole o texto da resposta</label><textarea id="iaresp" rows="6" placeholder="Cole a resposta da IA">${esc(o.resposta || "")}</textarea></div>
       <div class="row"><button type="button" class="main" data-read>Decodificar e ler</button><button type="button" data-dlresp>Baixar resposta decodificada</button></div>
       <div data-out></div></section>`);
-    const out4 = $("[data-out]", s4), files4 = $("[data-files4]", s4), drop4 = $("[data-drop4]", s4), inp4 = $("[data-file4]", s4);
+    const out4 = $("[data-out]", s4), files4 = $("[data-files4]", s4), drop4 = $("[data-drop4]", s4), inp4 = $("[data-file4]", s4), ensina4 = $("[data-ensina4]", s4);
+    ensina4.addEventListener("change", () => { o.ensinarIA = ensina4.checked; });
+    const aprenderComTexto = (texto, fonte, origem) => {
+      if (!o.ensinarIA || !Tela || !Tela.aprenderIA || !texto) return null;
+      try { return Tela.aprenderIA(texto, { fonte, origem }); } catch (e) { console.error(e); return null; }
+    };
+    const seloAprendizado = r => (r && r.novas > 0 ? `<p class="notice" style="margin:10px 0">Analista aprendeu <strong>${pl(r.novas, "novo padrão", "novos padrões")}</strong> com este conteúdo e já vai usá-lo nas próximas análises. <a href="#analista/memoria">Ver em Analista → Memória</a></p>` : "");
     const resumoCod = r => (r.total ? `${num(r.known)} de ${num(r.total)} códigos reconhecidos${r.unknown.length ? `. Sem par: ${esc(r.unknown.join(", "))} (resposta de outro pacote?)` : "."}` : "Nenhum código encontrado neste arquivo.");
     const renderArquivos = () => {
       if (!o.arquivos.length) { files4.innerHTML = ""; return; }
@@ -862,7 +870,7 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
       files4.innerHTML = barra + o.arquivos.map((a, i) => {
         const aviso = a.erro
           ? `<p class="notice err" style="width:100%;margin:8px 0 0">${esc(a.erro)}</p>`
-          : `<p class="hint" style="margin-top:4px">${esc(a.formato)}${a.abas && a.abas.length > 1 ? ` · ${a.abas.length} abas` : ""}${a.tabela ? ` · ${lin(a.tabela.totalRows)}, ${colu(a.tabela.totalCols)}` : ""} · ${resumoCod(a)}</p>`;
+          : `<p class="hint" style="margin-top:4px">${esc(a.formato)}${a.abas && a.abas.length > 1 ? ` · ${a.abas.length} abas` : ""}${a.tabela ? ` · ${lin(a.tabela.totalRows)}, ${colu(a.tabela.totalCols)}` : ""} · ${resumoCod(a)}</p>${seloAprendizado(a.aprendido)}`;
         const previa = a.erro ? "" : a.tabela
           ? `<details${abrirUm ? " open" : ""}><summary>Prévia dos dados decodificados${a.tabela.aba ? ` (${esc(a.tabela.aba)})` : ""}</summary>${C.tableHTML({ head: a.tabela.head, rows: a.tabela.rows })}${a.tabela.totalRows > a.tabela.rows.length ? `<p class="hint">Mostrando ${a.tabela.rows.length} de ${num(a.tabela.totalRows)} linhas. O arquivo baixado vem completo.</p>` : ""}</details>`
           : `<details${abrirUm ? " open" : ""}><summary>Prévia do arquivo decodificado</summary><pre class="code">${esc(a.preview.length > 6000 ? a.preview.slice(0, 6000) + "\n[...] (recorte da prévia; o arquivo baixado vem completo)" : a.preview)}</pre></details>`;
@@ -880,6 +888,8 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
           if (f.size > 100 * 1024 * 1024) throw new Error("Arquivo grande demais para decodificar aqui (limite de 100 MB).");
           const buf = await f.arrayBuffer();
           const res = Cod.decodeFile(f.name, new Uint8Array(buf), o.rev);
+          const textoParaAprender = res.preview || (res.tabela ? [res.tabela.head.join(" "), ...res.tabela.rows.map(r => r.join(" "))].join("\n") : "");
+          res.aprendido = aprenderComTexto(textoParaAprender, f.name, "arquivo");
           o.arquivos.unshift(res);
         } catch (err) {
           o.arquivos.unshift({ nomeOriginal: f.name, erro: `Não foi possível ler ${f.name}: ${err.message}` });
@@ -901,11 +911,12 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
       if (b.hasAttribute("data-clr4")) { o.arquivos = []; renderArquivos(); }
       if (b.hasAttribute("data-dlall4")) { o.arquivos.filter(a => !a.erro).forEach((a, i) => setTimeout(() => C.save(a.nomeSaida, a.dados, a.mime), i * 180)); }
     });
-    function readAnswer(txt) {
+    function readAnswer(txt, aprender = false) {
       const chk = Cod.check(txt, o.rev), dec = Cod.decode(txt, o.rev);
+      const apr = aprender ? aprenderComTexto(dec, "resposta colada", "texto") : null;
       let j = null; const m = dec.match(/\{[\s\S]*\}/); if (m) { try { j = JSON.parse(m[0]); } catch {} }
       const head = `<p class="hint">${chk.total ? `${num(chk.known)} de ${num(chk.total)} códigos reconhecidos${chk.unknown.length ? `. Sem par: ${chk.unknown.join(", ")} (resposta de outro pacote?)` : "."}` : "A resposta não trouxe códigos: ou tudo saiu em claro, ou a IA não citou nenhum rótulo."}</p>`;
-      out4.innerHTML = head + (j
+      out4.innerHTML = seloAprendizado(apr) + head + (j
         ? `${j.resumo ? `<div class="verdict"><p><strong>Resumo da IA.</strong> ${esc(j.resumo)}</p></div>` : ""}
            ${Array.isArray(j.achados) && j.achados.length ? j.achados.map(a => `<article class="find solo"><div><p class="cat">IA${a.confianca ? ` · confiança ${esc(a.confianca)}` : ""}</p><h3>${esc(a.titulo || "")}</h3><p>${esc(a.explicacao || "")}</p>${a.evidencia ? `<p class="hint">${esc(a.evidencia)}</p>` : ""}${a.acao ? `<p class="act">${esc(a.acao)}</p>` : ""}</div></article>`).join("") : ""}
            ${Array.isArray(j.riscos) && j.riscos.length ? `<section class="sheet"><h3>Riscos apontados</h3><ul>${j.riscos.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
@@ -915,7 +926,7 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
     }
     s4.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return; const txt = $("#iaresp", s4).value;
-      if (b.hasAttribute("data-read")) { o.resposta = txt; if (!txt.trim()) return notice("Cole a resposta antes.", true); readAnswer(txt); }
+      if (b.hasAttribute("data-read")) { o.resposta = txt; if (!txt.trim()) return notice("Cole a resposta antes.", true); readAnswer(txt, true); }
       if (b.hasAttribute("data-dlresp")) {
         if (!txt.trim()) return notice("Não há resposta para baixar.", true);
         const trim = txt.trim();

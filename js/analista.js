@@ -978,6 +978,27 @@
     /* vazio sem regra */
     for (const x of F.filter(z => z.c.use && z.c.missing > .05 && z.c.filled > 4 && !z.c.from?.endsWith?.("*")).sort((a, b) => b.c.missing - a.c.missing).slice(0, 2)) { if (I.missingCause(t, D.col(t, x.c.name))) continue; const c = D.col(t, x.c.name), k = t.n - c.filled; if (!k) continue; put("vazio", .32 + Math.min(.4, c.missing * .7), { nivel: "agir", titulo: `Preencher ${limpo(c.name)} nos próximos registros`, porque: [`${pct(c.missing, 1)} das linhas (${num(k, 0)}) estão sem ${q(c.name)}, e os vazios não seguem nenhuma categoria`, "as contas usam só as preenchidas, que podem não representar o todo"], evidencia: [["Vazios", num(k, 0)], ["Linhas", num(t.n, 0)]], confianca: "alta", confiancaPorque: "é contagem direta", riscos: ["tornar obrigatório pode gerar resposta qualquer só para passar"], comoVerificar: "Conte os vazios de novo em um mês.", mudariaDeIdeia: "Se o vazio tiver um significado combinado.", colunas: [c.name] }); }
     const pou = t.n < 12; if (pr && pr.s === "receita" && !mg && !pou) put("falta_custo", .18, { nivel: "nao_decidir", titulo: "Não cortar item nem mudar preço só pelo faturamento", porque: [`${q(pr.c.name)} diz quanto entrou, não quanto sobrou`, "item que vende pouco pode ser o que mais dá margem"], evidencia: [["Coluna que falta", "custo"]], confianca: "alta", confiancaPorque: "nenhuma coluna de custo foi encontrada", riscos: [], comoVerificar: "Acrescente o custo de cada item e refaça a análise.", mudariaDeIdeia: "Ter o custo por item.", colunas: [pr.c.name] });
+    /* habilidades aprendidas com respostas de outras IAs (aba IA -> passo 4) */
+    if (mem) {
+      const habs = A.memoria.habilidadesIA(mem, ctx);
+      for (const h of habs.slice(0, 2)) {
+        const d = h.dados;
+        put("ia_externa", .48 + (h.aderencia >= .8 ? .2 : .08), {
+          alvo: d.titulo.slice(0, 32),
+          nivel: d.acao ? "testar" : "investigar",
+          titulo: d.titulo,
+          porque: [d.explicacao || "padrão aprendido em uma análise externa anterior", ...(h.colunasMatch.length ? [`se aplica aqui pelas colunas ${lista(h.colunasMatch.map(q))}`] : [])],
+          evidencia: [["Origem", `IA externa (${d.fonte || "resposta"})`], ...(h.colunasMatch.length ? [["Colunas em comum", lista(h.colunasMatch)]] : [])],
+          confianca: d.confianca === "alta" ? "media" : d.confianca === "baixa" ? "baixa" : "media",
+          confiancaPorque: "padrão trazido de uma resposta de IA externa já decodificada; valide nos números atuais",
+          riscos: ["é um padrão aprendido fora da estatística local: confirme se continua valendo nesta tabela"],
+          comoVerificar: d.acao || "Confira nos gráficos de Achados e Análises se este padrão se repete aqui.",
+          mudariaDeIdeia: "Se os números atuais mostrarem o oposto.",
+          colunas: h.colunasMatch.slice(0, 3),
+          aprendido: "aprendido automaticamente com uma resposta de IA decodificada",
+        });
+      }
+    }
     if (pou || !out.some(o => o.nivel !== "nao_decidir")) { const falta = [t.n < 30 ? `mais linhas (hoje são ${num(t.n, 0)})` : "", !dt ? "uma coluna de data, para ver se melhora ou piora" : "", !P.length ? "uma coluna de número, para medir o resultado" : "", !I.cats(t, 60).length ? "uma categoria (loja, produto, responsável), para saber onde agir" : ""].filter(Boolean); put("sem_base", pou ? 1.5 : .3, { nivel: "nao_decidir", titulo: "Reunir mais dados antes de decidir", porque: [pou ? `com ${pl(t.n, "linha", "linhas")}, um único registro muda qualquer conclusão` : "nada nos dados se destacou do acaso com força para sustentar uma decisão", ...(falta.length ? [`falta ${lista(falta)}`] : [])], evidencia: [["Linhas", num(t.n, 0)], ["Colunas em uso", num(t.cols.filter(c => c.use).length, 0)]], confianca: "alta", confiancaPorque: "o limite está nos dados, não na análise", riscos: ["decidir agora seria trocar evidência por impressão"], comoVerificar: falta.length ? `Traga ${falta[0]} e refaça a análise.` : "Refaça a análise com um período maior.", mudariaDeIdeia: "Mais dados com um padrão que se repita.", colunas: [] }); }
     const vis = new Set(), ord = out.sort((a, b) => b.prioridade - a.prioridade).filter(d => (vis.has(d.id) ? false : vis.add(d.id))); const usa = {}; return ord.filter(d => (usa[d.tipo] = (usa[d.tipo] || 0) + 1) <= 2).slice(0, 8);
   };
@@ -1045,7 +1066,7 @@
      Guarda lições, não pesos. A camada pessoal é refeita do zero a partir delas, então desfazer uma
      lição volta exatamente ao que era. Ficam nomes de colunas, sentidos, escolhas e perguntas
      corrigidas. Linhas de dados nunca entram aqui. */
-  const Mm = (A.memoria = {}), LIMITE = 600, TIPOS = ["coluna_sentido", "coluna_agg", "coluna_uso", "relacao", "medida_criada", "medida_removida", "grafico", "intencao_corrigida", "decisao", "tabela_criada"], str = (v, n = 120) => String(v === undefined || v === null ? "" : v).slice(0, n);
+  const Mm = (A.memoria = {}), LIMITE = 600, TIPOS = ["coluna_sentido", "coluna_agg", "coluna_uso", "relacao", "medida_criada", "medida_removida", "grafico", "intencao_corrigida", "decisao", "tabela_criada", "ia_externa"], str = (v, n = 120) => String(v === undefined || v === null ? "" : v).slice(0, n);
   const vazia = () => ({ formato: "machado-memoria", versao: 1, licoes: [] });
   const curto = nome => { const a = assinatura(nome); return a.length <= 4 || /^(coluna|campo|col|unnamed|field|column|var|dado|info|attr|valor x|item x|x+|z+)$/.test(a) ? "=" + R.norm(nome).trim() : a; };
   /** Sentido só pelo nome, para quando o evento chega sem a coluna ("vlr_frete" criada em outra planilha). */
@@ -1066,6 +1087,18 @@
       case "intencao_corrigida": { const i = e.intencao || e.para, tx = str(e.texto || e.pergunta, 200); if (!tx || !A.INTENCOES.includes(i)) return null; let mk = str(e.mascara, 200); if (!mk && ctx) { const c = preparar(ctx); if (c.src) mk = mascarar(ler(tx, { ...c, memoria: mem })); } return { texto: `${q(tx)} quer dizer: ${A.INTENCAO_ROTULOS[i].toLowerCase()}.`, dados: { texto: tx, intencao: i, mascara: mk || R.norm(tx) } }; }
       case "decisao": { const d = e.decisao || {}, at = e.atributos || d.atributos || { tipo: d.tipo || e.tipoDecisao || str(d.id).split(":")[0], sentidos: e.sentidos || [] }; if (!at.tipo) return null; const ok = !/nao|inutil|ruim/.test(R.norm(ac)); return { texto: `${ok ? "Decisão que fez sentido" : "Decisão que não valeu"}: ${str(d.titulo || e.titulo || at.tipo)}.`, dados: { tipo: str(at.tipo, 30), sentidos: (at.sentidos || []).map(s => str(s, 20)).slice(0, 4), ok } }; }
       case "tabela_criada": { const r = e.receita || (e.derivada && e.derivada.receita); if (!r || !(r.por || r.periodo)) return null; const por = (r.por || []).map(x => str(x)).slice(0, 3); return { texto: `Você criou uma tabela por ${lista([...por, ...(r.periodo ? [D.PERIODS[r.periodo].toLowerCase()] : [])])}.`, dados: { por, sPor: por.map(n => sentidoEm(n, ctx, mem)), ...(r.periodo ? { periodo: str(r.periodo, 10) } : {}), valores: (r.valores || []).map(x => str(x)).slice(0, 4), sVal: (r.valores || []).slice(0, 4).map(n => sentidoEm(n, ctx, mem)) } }; }
+      case "ia_externa": {
+        const tit = str(e.titulo, 110).trim(); if (!tit) return null;
+        const exp = str(e.explicacao, 220).trim(), ac = str(e.acao, 180).trim(), fonte = str(e.fonte || "resposta", 60).trim();
+        const cols = Array.isArray(e.colunas) ? [...new Set(e.colunas.map(x => str(x, 60)).filter(Boolean))].slice(0, 5) : [];
+        const sents = Array.isArray(e.sentidos) ? [...new Set(e.sentidos.filter(s => A.SENTIDOS.includes(s)))].slice(0, 5) : cols.map(n => sentidoEm(n, ctx, mem)).filter(s => A.SENTIDOS.includes(s));
+        const conf = ["alta", "média", "media", "baixa"].includes(R.norm(e.confianca || "")) ? (R.norm(e.confianca) === "alta" ? "alta" : R.norm(e.confianca) === "baixa" ? "baixa" : "média") : "média";
+        const pad = ["concentracao", "tendencia", "comparacao", "relacao", "anomalia", "causa", "decisao", "qualidade", "geral"].includes(e.padrao) ? e.padrao : "geral";
+        return {
+          texto: `Aprendido (${fonte}): ${tit}${exp ? ` — ${str(exp, 110)}` : ""}`,
+          dados: { origem: e.origem === "arquivo" ? "arquivo" : "texto", fonte, titulo: tit, explicacao: exp, acao: ac, colunas: cols, sentidos: sents, padrao: pad, confianca: conf },
+        };
+      }
       default: return null;
     }
   }
@@ -1083,9 +1116,9 @@
     let j = json; if (typeof json === "string") { try { j = JSON.parse(json); } catch { throw new Error("o arquivo de memória não é um JSON válido"); } } if (!j || j.formato !== "machado-memoria" || j.versao !== 1 || !Array.isArray(j.licoes)) throw new Error("este arquivo não é uma memória do Machado");
     const ok = l => l && typeof l === "object" && /^l\d+$/.test(l.id) && TIPOS.includes(l.tipo) && typeof l.texto === "string" && l.texto.length < 400 && typeof l.quando === "string" && l.dados && typeof l.dados === "object" && JSON.stringify(l.dados).length < 3000 && valida(l); if (!j.licoes.every(ok)) throw new Error("o arquivo de memória tem lições que não reconheço. Nada foi importado"); if (new Set(j.licoes.map(l => l.id)).size !== j.licoes.length) throw new Error("o arquivo de memória tem lições repetidas"); return { formato: "machado-memoria", versao: 1, licoes: j.licoes.slice(-LIMITE).map(l => ({ id: l.id, quando: l.quando, tipo: l.tipo, texto: l.texto, dados: l.dados })) };
   };
-  const valida = ({ tipo, dados: d }) => ({ coluna_sentido: () => typeof d.coluna === "string" && A.SENTIDOS.includes(d.sentido), coluna_agg: () => typeof d.coluna === "string" && !!D.AGGS[d.agg], coluna_uso: () => typeof d.coluna === "string" && typeof d.use === "boolean", relacao: () => Array.isArray(d.pares) && d.pares.every(p => p && typeof p.a === "string" && typeof p.b === "string"), medida_criada: () => d.medida && typeof d.medida.kind === "string" && d.sentidos && typeof d.sentidos === "object", medida_removida: () => d.medida && typeof d.medida.kind === "string", grafico: () => d.g && A.GRAFICOS.includes(d.g.type), intencao_corrigida: () => typeof d.texto === "string" && A.INTENCOES.includes(d.intencao), decisao: () => typeof d.tipo === "string" && Array.isArray(d.sentidos), tabela_criada: () => Array.isArray(d.por) && Array.isArray(d.sPor) }[tipo] || (() => false))();
+  const valida = ({ tipo, dados: d }) => ({ coluna_sentido: () => typeof d.coluna === "string" && A.SENTIDOS.includes(d.sentido), coluna_agg: () => typeof d.coluna === "string" && !!D.AGGS[d.agg], coluna_uso: () => typeof d.coluna === "string" && typeof d.use === "boolean", relacao: () => Array.isArray(d.pares) && d.pares.every(p => p && typeof p.a === "string" && typeof p.b === "string"), medida_criada: () => d.medida && typeof d.medida.kind === "string" && d.sentidos && typeof d.sentidos === "object", medida_removida: () => d.medida && typeof d.medida.kind === "string", grafico: () => d.g && A.GRAFICOS.includes(d.g.type), intencao_corrigida: () => typeof d.texto === "string" && A.INTENCOES.includes(d.intencao), decisao: () => typeof d.tipo === "string" && Array.isArray(d.sentidos), tabela_criada: () => Array.isArray(d.por) && Array.isArray(d.sPor), ia_externa: () => typeof d.titulo === "string" && Array.isArray(d.colunas) && Array.isArray(d.sentidos) }[tipo] || (() => false))();
   Mm.licoes = mem => [...mem.licoes].reverse().map(({ id, quando, texto, tipo }) => ({ id, quando, texto, tipo }));
-  Mm.resumo = function (mem) { const n = {}; for (const l of mem.licoes) n[l.tipo] = (n[l.tipo] || 0) + 1; const R1 = { coluna_sentido: ["coluna corrigida", "colunas corrigidas"], coluna_agg: ["cálculo escolhido", "cálculos escolhidos"], coluna_uso: ["uso de coluna", "usos de coluna"], relacao: ["ligação", "ligações"], medida_criada: ["medida criada", "medidas criadas"], medida_removida: ["medida removida", "medidas removidas"], grafico: ["opinião sobre gráfico", "opiniões sobre gráficos"], intencao_corrigida: ["pergunta corrigida", "perguntas corrigidas"], decisao: ["opinião sobre decisão", "opiniões sobre decisões"], tabela_criada: ["tabela criada", "tabelas criadas"] }; return { total: mem.licoes.length, porTipo: n, texto: mem.licoes.length ? `Aprendi com ${pl(mem.licoes.length, "escolha sua", "escolhas suas")}: ${lista(Object.entries(n).map(([k, v]) => pl(v, ...R1[k])), 10)}.` : "Ainda não aprendi nada com você. Cada correção sua vira uma lição." }; };
+  Mm.resumo = function (mem) { const n = {}; for (const l of mem.licoes) n[l.tipo] = (n[l.tipo] || 0) + 1; const R1 = { coluna_sentido: ["coluna corrigida", "colunas corrigidas"], coluna_agg: ["cálculo escolhido", "cálculos escolhidos"], coluna_uso: ["uso de coluna", "usos de coluna"], relacao: ["ligação", "ligações"], medida_criada: ["medida criada", "medidas criadas"], medida_removida: ["medida removida", "medidas removidas"], grafico: ["opinião sobre gráfico", "opiniões sobre gráficos"], intencao_corrigida: ["pergunta corrigida", "perguntas corrigidas"], decisao: ["opinião sobre decisão", "opiniões sobre decisões"], tabela_criada: ["tabela criada", "tabelas criadas"], ia_externa: ["padrão de outra IA", "padrões de outras IAs"] }; return { total: mem.licoes.length, porTipo: n, texto: mem.licoes.length ? `Aprendi com ${pl(mem.licoes.length, "escolha sua", "escolhas suas")}: ${lista(Object.entries(n).map(([k, v]) => pl(v, ...R1[k])), 11)}.` : "Ainda não aprendi nada com você. Cada correção sua vira uma lição." }; };
   /** Âncoras: exemplos do treino base que a camada pessoal precisa continuar acertando. */
   const ancoras = tipo => { const mo = carregar(); mo._anc = mo._anc || {}; return mo._anc[tipo] || (mo._anc[tipo] = tipo === "sentido" ? mo.ancoras.sentido.map(([n, y]) => ({ x: R.nome(n, A.DIM.nome), y })) : tipo === "intencao" ? mo.ancoras.intencao.map(([s, y]) => ({ x: A.atributosFrase(s), y })) : mo.ancoras.grafico.map(([g, y]) => ({ x: A.vetorGrafico(A.atributosGrafico(g)), y }))); };
   const cache = new WeakMap();
@@ -1115,7 +1148,79 @@
   Mm.medidasRecusadas = function (mem) { const s = new Set(); for (const l of mem.licoes) { const k = l.dados.chave; if (l.tipo === "medida_removida" && k) s.add(k); if (l.tipo === "medida_criada" && k) s.delete(k); } return s; };
   Mm.tabelasPara = function (mem, ctx, F) { const out = []; for (let i = mem.licoes.length - 1; i >= 0 && out.length < 2; i--) { const l = mem.licoes[i]; if (l.tipo !== "tabela_criada") continue; const d = l.dados, us = new Set(), acha = (n, s, dim) => { const c = F.filter(f => f.c.use && !us.has(f.c.name) && (dim ? ehDim(f.c) && f.c.role !== "key" : f.c.kind === "num")).map(f => ({ f, v: f.c.name === n ? 1 : (f.s === s ? .5 : 0) + .5 * jac(f.c.name, n) })).filter(x => x.v >= .5).sort((a, b) => b.v - a.v)[0]; if (c) us.add(c.f.c.name); return c ? c.f.c.name : null; }, por = d.por.map((n, k) => acha(n, d.sPor[k], true)); if (por.some(x => !x)) continue; const dt = d.periodo ? datas(ctx, []) : null; if (d.periodo && !dt) continue; out.push({ receita: { por, ...(d.periodo ? { periodo: d.periodo, data: dt.col.name } : {}), valores: (d.valores || []).map((n, k) => acha(n, d.sVal[k], false)).filter(Boolean) }, porque: [`você criou uma tabela por ${lista(d.por)} antes`, por.some((p, k) => p !== d.por[k]) ? `aqui ${lista(por.map(q))} tem o mesmo papel` : "as colunas são as mesmas"] }); } return out; };
   /** Quanto o que a pessoa já disse sobre decisões parecidas empurra esta para cima ou para baixo. */
-  Mm.fatorDecisao = function (mem, at) { let f = 1; for (const { tipo, dados: d } of mem.licoes) if (tipo === "decisao" && d.tipo === at.tipo) { const igual = d.sentidos.join() === at.sentidos.join(); f *= d.ok ? (igual ? 1.35 : 1.12) : igual ? .35 : .75; } return Math.max(.05, Math.min(3, f)); };
+  Mm.fatorDecisao = function (mem, at) { let f = 1; for (const { tipo, dados: d } of mem.licoes) { if (tipo === "decisao" && d.tipo === at.tipo) { const igual = d.sentidos.join() === at.sentidos.join(); f *= d.ok ? (igual ? 1.35 : 1.12) : igual ? .35 : .75; } if (tipo === "ia_externa" && d.padrao && d.padrao === at.tipo) f *= 1.08; } return Math.max(.05, Math.min(3, f)); };
+  /** Retorna padrões aprendidos de outras IAs que combinam com as colunas ou sentidos da tabela atual. */
+  Mm.habilidadesIA = function (mem, ctx) {
+    if (!mem || !Array.isArray(mem.licoes)) return [];
+    const F = ctx && ctx.t ? fichas(preparar(ctx)) : [];
+    const nomesAtuais = new Map(F.map(f => [curto(f.c.name), f.c.name]));
+    const sentidosAtuais = new Set(F.map(f => f.s));
+    const out = [];
+    for (let i = mem.licoes.length - 1; i >= 0; i--) {
+      const l = mem.licoes[i]; if (l.tipo !== "ia_externa") continue;
+      const d = l.dados;
+      const matchExato = (d.colunas || []).map(c => nomesAtuais.get(curto(c))).filter(Boolean);
+      const matchSent = (d.sentidos || []).filter(s => sentidosAtuais.has(s));
+      const aderencia = matchExato.length ? 1 : matchSent.length ? Math.min(.75, matchSent.length * .35) : .25;
+      if (F.length && !matchExato.length && !matchSent.length) continue;
+      out.push({ id: l.id, dados: d, aderencia, colunasMatch: [...new Set(matchExato)] });
+    }
+    return out.sort((a, b) => b.aderencia - a.aderencia);
+  };
+  /** Extrai lições analíticas estruturadas de respostas decodificadas (JSON do Machado, Markdown, HTML, Python, TXT, CSV). */
+  A.extrairLicoesIA = function (texto, ctx, opcoes = {}) {
+    const raw = String(texto || "").trim(); if (!raw) return [];
+    const fonte = str(opcoes.fonte || "resposta", 60), origem = opcoes.origem === "arquivo" ? "arquivo" : "texto";
+    const colsTab = ctx && ctx.t ? ctx.t.cols.map(c => c.name) : [];
+    const achaCols = s => { const n = R.norm(s); return colsTab.filter(c => { const cn = R.norm(c); return cn.length >= 3 && n.includes(cn); }).slice(0, 5); };
+    const inferPadrao = s => {
+      const n = R.norm(s);
+      if (/concentr|pareto|top \d|maiores|representa \d+%/.test(n)) return "concentracao";
+      if (/tendenc|evolu|cresci|queda|caiu|subiu|ao longo|sazonal|mes a mes/.test(n)) return "tendencia";
+      if (/compar|diferenc|acima|abaixo|melhor|pior|contra/.test(n)) return "comparacao";
+      if (/correlac|relac|junto|associac|acompanha/.test(n)) return "relacao";
+      if (/anomal|fora do padrao|outlier|atipic|incomum/.test(n)) return "anomalia";
+      if (/causa|motivo|por ?que|puxou|derrubou|explica/.test(n)) return "causa";
+      if (/risco|duplic|vazio|qualidade|inconsist|erro/.test(n)) return "qualidade";
+      if (/acao|recom|testar|rever|prioriz|plano|deve/.test(n)) return "decisao";
+      return "geral";
+    };
+    const licoes = [], vistos = new Set();
+    const push = (titulo, explicacao = "", acao = "", confianca = "média") => {
+      const t = String(titulo || "").replace(/\s+/g, " ").trim();
+      const e = String(explicacao || "").replace(/\s+/g, " ").trim();
+      const a = String(acao || "").replace(/\s+/g, " ").trim();
+      if (t.length < 8 || licoes.length >= 6) return;
+      const key = R.norm(t).slice(0, 80); if (vistos.has(key)) return; vistos.add(key);
+      const junto = `${t} ${e} ${a}`, cols = achaCols(junto);
+      licoes.push({ tipo: "ia_externa", origem, fonte, titulo: t.slice(0, 110), explicacao: e.slice(0, 220), acao: a.slice(0, 180), colunas: cols, padrao: inferPadrao(junto), confianca });
+    };
+    /* 1. Tenta JSON estruturado do Machado */
+    let j = null;
+    try { j = JSON.parse(raw); } catch { const m = raw.match(/\{[\s\S]*\}/); if (m) { try { j = JSON.parse(m[0]); } catch {} } }
+    if (j && typeof j === "object" && (Array.isArray(j.achados) || j.resumo || Array.isArray(j.riscos))) {
+      if (Array.isArray(j.achados)) for (const a of j.achados) {
+        if (a && typeof a === "object") push(a.titulo || a.explicacao || "", a.explicacao || a.evidencia || "", a.acao || "", a.confianca || "média");
+        else if (typeof a === "string") push(a);
+      }
+      if (!licoes.length && typeof j.resumo === "string") push(j.resumo, "", "", "média");
+      if (Array.isArray(j.riscos)) for (const r of j.riscos.slice(0, 2)) if (typeof r === "string") push(`Risco: ${r}`, r, "", "média");
+      return licoes;
+    }
+    /* 2. Markdown / HTML / Python / Texto livre */
+    const limpoTxt = raw
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, "\n")
+      .replace(/```[\s\S]*?```/g, m => "\n" + m.replace(/```[a-z]*\n?/gi, "") + "\n");
+    const linhas = limpoTxt.split(/\r?\n/).map(l => l.replace(/^[#*\-•\d.)\s]+/, "").replace(/\*\*/g, "").trim()).filter(l => l.length >= 18 && l.length <= 240);
+    const sinal = /concentr|queda|caiu|subiu|cresc|melhor|pior|acima|abaixo|correlac|relac|anomal|outlier|risco|recom|suger|prioriz|puxou|diferenc|tendenc|meta|atingimento|csat|margem|%/i;
+    for (const l of linhas) {
+      if (sinal.test(l) || achaCols(l).length) push(l, "", "", "média");
+      if (licoes.length >= 6) break;
+    }
+    return licoes;
+  };
 
   if (node) module.exports = A; else root.Analista = A;
 })(typeof window !== "undefined" ? window : globalThis);

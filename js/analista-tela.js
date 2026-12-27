@@ -257,6 +257,26 @@
       raiz.addEventListener("click", e => { const b = e.target.closest("[data-desfaz]"); if (!b) return; desfazer(b.dataset.desfaz); const v = b.closest(".voto"); if (v) { v.dataset.licao = ""; $$("[data-voto]", v).forEach(z => z.setAttribute("aria-pressed", "false")); } conversa.forEach(x => { if (x.licao && x.licao.id === b.dataset.desfaz) x.licao = null; }); b.closest(".licao").innerHTML = "<p>Desfeito. Essa lição não vale mais.</p>"; });
       Vw[k](raiz);
     }
-    return { ver, aprender, mudouColuna, mudouRel, trocouGrafico, ajustouGrafico };
+    /** Aprende novos padrões e habilidades a partir de uma resposta ou arquivo de IA externa já decodificado. */
+    function aprenderIA(texto, opcoes = {}) {
+      if (!liga || !texto || !String(texto).trim()) return { total: 0, novas: 0, licoes: [] };
+      let c = null; try { c = contexto(); } catch {}
+      const extraidas = An.extrairLicoesIA(texto, c, opcoes);
+      if (!extraidas.length) return { total: 0, novas: 0, licoes: [] };
+      const antes = new Set(mem.licoes.map(l => `${l.tipo}:${(l.dados && l.dados.titulo) || ""}`));
+      let novas = 0;
+      for (const ev of extraidas) {
+        const ch = `ia_externa:${ev.titulo}`;
+        if (antes.has(ch)) continue;
+        const antesLen = mem.licoes.length;
+        try { Mm.aprender(mem, ev, c); } catch (e) { console.error(e); }
+        if (mem.licoes.length > antesLen || mem.licoes.some(l => l.tipo === "ia_externa" && l.dados.titulo === ev.titulo)) {
+          antes.add(ch); novas++;
+        }
+      }
+      if (novas) gravar();
+      return { total: extraidas.length, novas, licoes: extraidas };
+    }
+    return { ver, aprender, aprenderIA, mudouColuna, mudouRel, trocouGrafico, ajustouGrafico };
   };
 })(window);

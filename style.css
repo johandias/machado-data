@@ -34,10 +34,10 @@ a, button, select, summary, label[for], input[type="checkbox"], input[type="file
 .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 60; background: var(--panel); padding: 10px 14px; }
 [hidden] { display: none !important; }
 
-@keyframes riseIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes chartIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes barDraw { from { opacity: .2; } to { opacity: 1; } }
-@keyframes lineDraw { from { opacity: 0; } to { opacity: 1; } }
+@keyframes riseIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chartIn { from { opacity: .6; } to { opacity: 1; } }
+@keyframes barDraw { from { opacity: .7; } to { opacity: 1; } }
+@keyframes lineDraw { from { opacity: .5; } to { opacity: 1; } }
 @keyframes tipIn { from { opacity: 0; transform: translateY(3px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes noticeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -168,7 +168,7 @@ details.dec { border-top: 1px solid var(--line); } details.dec[open] { padding-b
 /* Gráficos */
 .chart { margin: 0; min-width: 0; } .sheet > .chart + .chart, .gallery .chart { margin: 0; } .chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; align-items: start; margin-bottom: 8px; } .chart figcaption > div:first-child { flex: 1 1 200px; min-width: 0; } .chart h3, .chart h4, .chart h5 { font-size: 16px; overflow-wrap: anywhere; } .chart figcaption p { color: var(--ink2); font-size: 14px; }
 .tools { display: flex; gap: 4px; } .tools button { min-height: 32px; padding: 3px 9px; font-size: 13px; border-color: var(--line); color: var(--ink2); } .tools button[aria-pressed="true"] { color: var(--panel); }
-.plot { overflow-x: auto; } svg.mk { display: block; max-width: none; animation: chartIn .28s ease-out both; } .mk text { fill: var(--ink2); font: 12px Archivo, Arial, sans-serif; font-variant-numeric: tabular-nums; } .mk .lab, .mk .val { fill: var(--ink); } .mk .on { fill: var(--on); font-weight: 600; }
+.plot { overflow-x: auto; overflow-y: hidden; } svg.mk { display: block; max-width: none; animation: chartIn .22s ease-out both; } .mk text { fill: var(--ink2); font: 12px Archivo, Arial, sans-serif; font-variant-numeric: tabular-nums; } .mk .lab, .mk .val { fill: var(--ink); } .mk .on { fill: var(--on); font-weight: 600; }
 .mk .grid { stroke: var(--grid); } .mk .axis { stroke: var(--ink2); } .mk .ref { stroke: var(--ink2); stroke-width: 1.5; stroke-dasharray: 6 4; } .mk .fit { stroke: var(--ink); stroke-width: 2; } .mk .whisk { stroke-width: 1.5; } .mk .line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; animation: lineDraw .35s ease-out both; } .mk .dash { stroke-dasharray: 6 4; } .mk .dot { stroke: var(--panel); stroke-width: 1.5; transition: stroke .14s ease, stroke-width .14s ease, transform .14s ease; transform-box: fill-box; transform-origin: center; } .mk .future { fill: var(--well); }
 .mk .pad { fill: transparent; transition: fill .14s ease, opacity .14s ease; } .mk .hit { transition: opacity .16s ease; } .mk .hit path { transition: opacity .16s ease, filter .16s ease; animation: barDraw .28s ease-out both; }
 svg.mk:has(.hit:hover) .hit:not(:hover) { opacity: .68; }

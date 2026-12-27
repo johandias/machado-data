@@ -950,5 +950,13 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
     document.title = `${$(`.top nav a[href="#${view}"]`).textContent}: Machado`; if (same) { scrollTo(0, y); if (ak) { const f = $(`[data-k="${ak}"]`, main); if (f) f.focus({ preventScroll: true }); } setTimeout(() => (main.style.minHeight = ""), 400); } else scrollTo(0, 0); lastView = view + "/" + (s || "");
   }
   addEventListener("hashchange", () => { if (location.hash === "#conteudo") { main.focus(); return; } if (Date.now() - noticeAt > 600) notice(""); render(); });
+  /* Mantém a barra de contexto sempre colada logo abaixo do topo congelado em qualquer largura de tela. */
+  const topBar = $(".top");
+  if (topBar) {
+    const syncTopH = () => document.documentElement.style.setProperty("--top-h", topBar.offsetHeight + "px");
+    syncTopH();
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(syncTopH).observe(topBar);
+    addEventListener("resize", syncTopH);
+  }
   const btn = $("#tema"), root = document.documentElement, sync = () => (btn.textContent = root.dataset.theme === "dark" ? "Tema claro" : "Tema escuro"); btn.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("machado-tema", root.dataset.theme); } catch {} sync(); }); sync(); render();
 })();

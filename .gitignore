@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.playwright-mcp/
+.claude/
+.DS_Store
+Thumbs.db

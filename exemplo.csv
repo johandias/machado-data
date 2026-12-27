@@ -1,0 +1,31 @@
+matricula;nome;setor;cargo;data_admissao;salario;vendas;comissao;horas_extra;avaliacao;cidade
+1001;Ana Souza;Vendas;Vendedora;15/03/2018;4200;182000;9100;12;4.8;São Paulo
+1002;Bruno Lima;Vendas;Vendedor;22/07/2019;3900;154000;7700;8;4.2;Rio de Janeiro
+1003;Carla Mendes;Financeiro;Analista;10/01/2020;5100;;0;4;4.5;Belo Horizonte
+1004;Diego Rocha;Vendas;Vendedor;05/11/2017;4300;201000;10050;20;4.9;São Paulo
+1005;Elisa Martins;Marketing;Coordenadora;18/05/2021;6800;;0;2;4.7;Curitiba
+1006;Felipe Alves;TI;Desenvolvedor;30/09/2022;7500;;0;6;4.6;Porto Alegre
+1007;Gabriela Dias;Vendas;Vendedora;12/02/2020;4000;138000;6900;10;4.0;Salvador
+1008;Henrique Nunes;Financeiro;Gerente;08/08/2015;9200;;0;1;4.4;São Paulo
+1009;Isabela Castro;RH;Analista;25/04/2019;4700;;0;3;4.1;Belo Horizonte
+1010;João Pereira;Vendas;Vendedor;14/06/2016;4500;220000;11000;25;4.8;Rio de Janeiro
+1011;Karina Farias;Marketing;Analista;03/03/2021;5200;;0;5;4.3;Curitiba
+1012;Lucas Barros;TI;Suporte;19/12/2022;4300;;0;7;3.9;Porto Alegre
+1013;Mariana Costa;Vendas;Vendedora;11/10/2018;4100;165000;8250;14;4.6;São Paulo
+1014;Nicolas Ribeiro;Financeiro;Analista;27/01/2021;5300;;0;2;4.2;Belo Horizonte
+1015;Olívia Ramos;Vendas;Vendedora;09/09/2019;3950;147000;7350;9;4.1;Salvador
+1016;Paulo Henrique;TI;Desenvolvedor;16/03/2023;7800;;0;4;4.5;Porto Alegre
+1017;Rafaela Teixeira;Marketing;Analista;20/07/2020;5400;;0;3;4.4;Curitiba
+1018;Samuel Freitas;Vendas;Vendedor;28/05/2017;4400;208000;10400;18;4.7;Rio de Janeiro
+1019;Tatiane Lopes;RH;Gerente;02/02/2016;8800;;0;1;4.5;São Paulo
+1020;Vinícius Moraes;Financeiro;Analista;15/11/2022;5100;;0;5;4.0;Belo Horizonte
+1021;Aline Cardoso;Vendas;Vendedora;07/04/2021;3800;119000;5950;6;3.8;Salvador
+1022;Bernardo Sá;TI;Suporte;23/08/2022;4100;;0;8;3.7;Porto Alegre
+1023;Camila Duarte;Vendas;Vendedora;30/06/2019;4050;156000;7800;11;4.3;São Paulo
+1024;Daniel Monteiro;Marketing;Coordenador;12/09/2018;6900;;0;2;4.6;Curitiba
+1025;Fernanda Pires;Financeiro;Analista;04/05/2020;5200;;0;4;4.1;Belo Horizonte
+1026;Gustavo Almeida;Vendas;Vendedor;21/01/2018;4600;235000;11750;22;4.9;Rio de Janeiro
+1027;Helena Barbosa;RH;Analista;13/10/2021;4600;;0;3;4.2;São Paulo
+1028;Igor Santana;TI;Desenvolvedor;17/02/2020;7600;;0;5;4.4;Porto Alegre
+1029;Juliana Peixoto;Vendas;Vendedora;08/08/2015;4700;198000;9900;16;4.7;São Paulo
+1030;Leandro Gomes;Marketing;Analista;26/11/2022;5300;;0;4;4.0;Curitiba

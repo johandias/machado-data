@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Machado: análise de dados na sua máquina</title>
+  <meta name="description" content="Relaciona tabelas, encontra padrões e faz previsões no próprio navegador, sem enviar dados.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script>try { const t = localStorage.getItem("machado-tema"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+  <script defer src="lib/papaparse.min.js"></script>
+  <script defer src="lib/xlsx.full.min.js"></script>
+  <script defer src="js/stats.js"></script>
+  <script defer src="js/data.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/measures.js"></script>
+  <script defer src="js/insights.js"></script>
+  <script defer src="js/rede.js"></script>
+  <script defer src="js/ia-modelo.js"></script>
+  <script defer src="js/analista.js"></script>
+  <script defer src="js/dicionario.js"></script>
+  <script defer src="js/codec.js"></script>
+  <script defer src="js/ia.js"></script>
+  <script defer src="js/python.js"></script>
+  <script defer src="js/example.js"></script>
+  <script defer src="js/analista-tela.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <header class="top">
+    <a class="brand" href="#dados" aria-label="Machado, ir para Dados">
+      <img src="assets/logo-mark.svg" alt="" width="44" height="44">
+      <div class="name"><h1>machado</h1><span class="tag">Análise de dados</span></div>
+    </a>
+    <nav aria-label="Etapas">
+      <a href="#dados">Dados</a>
+      <a href="#analista">Analista</a>
+      <a href="#relacoes">Relações</a>
+      <a href="#medidas">Medidas</a>
+      <a href="#achados">Achados</a>
+      <a href="#explorar">Explorar</a>
+      <a href="#analises">Análises</a>
+      <a href="#previsoes">Previsões</a>
+      <a href="#exportar">Exportar</a>
+      <a href="#ia">IA</a>
+    </nav>
+    <button type="button" id="tema" class="plain">Tema escuro</button>
+  </header>
+  <div id="contexto" class="context" hidden></div>
+  <p id="aviso" class="notice" role="status" aria-live="polite" hidden></p>
+  <main id="conteudo" tabindex="-1"></main>
+  <footer>
+    <p>Os arquivos são lidos e calculados neste navegador. Nada é enviado sem você pedir.</p>
+  </footer>
+  <noscript><p class="notice">O Machado precisa de JavaScript para ler e calcular os dados.</p></noscript>
+</body>
+</html>

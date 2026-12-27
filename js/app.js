@@ -140,10 +140,11 @@
   /** Coluna alterada entra como tabela nova na lista: o que foi calculado sobre a anterior deixa de valer sozinho. */
   const trocarTabela = t => { const n = { ...t, cols: t.cols.map(c => ({ ...c })) }; st.tables = st.tables.map(x => (x.id === t.id ? n : x)); return n; };
   V.dados = function () {
-    if (!st.tables.length) { dropZone(false); node(`<div class="after"><p><strong>Lê</strong> Excel (cada aba vira uma tabela), CSV e JSON. Entende 1.234,56 e 1,234.56, datas em vários formatos e acentos de CSV exportado pelo Excel.</p><p><strong>Dados de banco:</strong> exporte o resultado da consulta em CSV ou Excel, ou use o serviço local em Python para consultar o SQL Server direto daqui.</p></div>`); purpose(); sqlBlock(); return; }
+    if (!st.tables.length) { dropZone(false); node(`<div class="after"><p><strong>Lê</strong> Excel (cada aba vira uma tabela), CSV e JSON. Entende 1.234,56 e 1,234.56, datas em vários formatos e acentos de CSV exportado pelo Excel.</p><p><strong>Dados de banco:</strong> exporte o resultado da consulta em CSV ou Excel, ou use o bloco separado de SQL Server abaixo.</p></div>`); pythonCard(); purpose(); sqlBlock(); return; }
     const on = st.rels.filter(r => r.on).length; head("Dados", "Confira como cada coluna foi entendida. Mudar o tipo refaz todas as análises.", `<div class="row"><a class="btn" href="${st.rels.length ? "#relacoes" : "#achados"}">${st.rels.length ? `Conferir ${pl(on, "ligação", "ligações")}` : "Ver achados"}</a></div>`); dropZone(true); if (!T(st.open)) st.open = st.tables[0].id;
     const box = node(`<section class="sheet"><h3>${pl(st.tables.length, "tabela", "tabelas")}</h3><ul class="tables">${st.tables.map(t => `<li><span class="nm">${esc(t.name)}<small>${lin(t.n)}, ${colu(t.cols.length)}${t.derivada ? `. ${esc(origemTxt(t))}` : ""}</small></span><button type="button" data-open="${t.id}" aria-pressed="${t.id === st.open}">Ver colunas</button><button type="button" data-del="${t.id}" aria-label="Remover ${esc(t.name)}">Remover</button></li>`).join("")}</ul></section>`);
     box.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.open) { st.open = b.dataset.open; render(); } if (b.dataset.del) { st.tables = st.tables.filter(t => t.id !== b.dataset.del); st.rels = st.rels.filter(r => r.a !== b.dataset.del && r.b !== b.dataset.del); invalidate(); render(); } });
+    pythonCard();
     let t = T(st.open); const cs = node(`<section class="sheet"><h3>Colunas de ${esc(t.name)}</h3><p>Desmarque o que não deve entrar nas análises.</p><div class="scroll"><table><thead><tr><th scope="col">Usar</th><th scope="col">Coluna</th><th scope="col">Tipo</th><th scope="col">Preenchido</th><th scope="col" class="r">Distintos</th><th scope="col">Exemplos</th><th scope="col">Somar ou tirar média</th></tr></thead><tbody>${t.cols.map((c, i) => `<tr><td><input type="checkbox" data-use="${i}" aria-label="Usar ${esc(c.name)}"${c.use ? " checked" : ""}></td><td><strong>${esc(c.name)}</strong></td><td><select data-role="${i}" aria-label="Tipo de ${esc(c.name)}">${opts(Object.entries(D.ROLES), c.role)}</select></td><td><span class="meter" aria-hidden="true"><i style="width:${(1 - c.missing) * 100}%"></i></span>${pct(1 - c.missing, 1)}</td><td class="r">${num(c.unique)}</td><td>${[...new Set(c.values.filter(v => v !== null).slice(0, 60))].slice(0, 3).map(v => esc(C.cut(c.kind === "date" ? D.fmtDate(v) : c.kind === "num" ? num(v) : v, 20))).join("; ")}</td><td>${c.role === "numeric" ? `<select data-agg="${i}" aria-label="Como resumir ${esc(c.name)}">${opts([["sum", "Somar"], ["mean", "Média"]], c.agg)}</select>` : ""}</td></tr>`).join("")}</tbody></table></div></section>`);
     cs.addEventListener("change", e => { const d = e.target.dataset, i = d.role || d.use || d.agg; if (i === undefined) return; const antes = t.cols[i]; t = trocarTabela(t); if (d.role !== undefined) { const c = t.cols[d.role]; D.setRole(c, e.target.value); D.annotate(t); if (c.invalid) notice(`${pl(c.invalid, "valor de", "valores de")} ${c.name} não ${c.invalid === 1 ? "cabe" : "cabem"} nesse tipo e ${c.invalid === 1 ? "ficou" : "ficaram"} de fora.`); } else if (d.use !== undefined) t.cols[d.use].use = e.target.checked; else if (d.agg !== undefined) t.cols[d.agg].agg = e.target.value; invalidate(); if (!t.derivada) ensina("mudouColuna", t, antes, t.cols[i]); if (d.role !== undefined) { const id = `[data-role="${d.role}"]`; render(); const f = $(id); if (f) f.focus({ preventScroll: true }); } });
     node(`<section class="sheet"><h3>Primeiras linhas de ${esc(t.name)}</h3><div class="scroll"><table><thead><tr>${t.cols.map(c => `<th scope="col"${c.kind === "num" ? ' class="r"' : ""}>${esc(c.name)}</th>`).join("")}</tr></thead><tbody>${Array.from({ length: Math.min(12, t.n) }, (_, i) => `<tr>${t.cols.map(c => `<td${c.kind === "num" ? ' class="r"' : ""}>${esc(C.cut(c.values[i] === null ? "" : c.kind === "date" ? D.fmtDate(c.values[i]) : c.kind === "num" ? num(c.values[i]) : c.values[i], 40))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`);
@@ -668,6 +669,17 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
     });
   }
 
+  /** Cartão global do serviço Python local na tela Dados, separado do SQL Server. */
+  function pythonCard() {
+    return pyBlock(
+      main,
+      null,
+      "Serviço Python local (opcional)",
+      "Deixe ligado desde o início para usar automaticamente os recursos extras nas telas de Análises (<code>scipy</code>) e Previsões (<code>statsmodels</code>), independente da tabela aberta. O acesso ao SQL Server fica em um bloco separado.",
+      null
+    );
+  }
+
   /** Bloco do Python: permite ligar/desligar o uso do serviço local, testar conexão, copiar o comando e desligar o serviço pela própria tela. */
   function pyBlock(host, recurso, titulo, texto, rodar) {
     const s = document.createElement("section"); s.className = "sheet";
@@ -701,6 +713,12 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
       if (!st) {
         acao.innerHTML = `<button type="button" data-recheck>Testar conexão novamente</button><span class="hint">Serviço Python não encontrado em ${esc(Py.base)}. Esta seção é opcional.</span>`;
         saida.innerHTML = ajudaHTML();
+        return;
+      }
+      if (!recurso) {
+        const falta = ["scipy", "statsmodels"].filter(k => !st.bibliotecas || !st.bibliotecas[k]);
+        acao.innerHTML = `<button type="button" data-recheck>Testar conexão</button>${st.desligar ? `<button type="button" data-stop>Desligar serviço</button>` : ""}<span class="hint"><strong>Conectado</strong> · Python ${esc(st.python)} em ${esc(Py.base)}</span>`;
+        saida.innerHTML = `<p class="hint">Bibliotecas detectadas: ${esc(libsTxt(st))}.${falta.length ? ` Para liberar todos os modelos extras, instale: <code>${esc("pip install " + falta.join(" "))}</code>.` : " Tudo pronto para Análises e Previsões."}</p>${falta.length ? `<div class="row">${cmdCopiar("pip install " + falta.join(" "))}</div>` : ""}`;
         return;
       }
       if (!Py.has(recurso)) {
@@ -741,7 +759,7 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
         pintar(Py.state);
         return;
       }
-      if (b.hasAttribute("data-go")) {
+      if (b.hasAttribute("data-go") && rodar) {
         b.disabled = true;
         saida.innerHTML = `<p class="muted" role="status">Calculando no serviço local.</p>`;
         try { await rodar(saida); } catch (err) { saida.innerHTML = `<p class="notice err">${esc(err.message)}</p>`; }
